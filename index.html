@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prose Check — Readability Analyzer</title>
+  <meta name="description" content="Paste any text and instantly get a full readability breakdown — Flesch score, grade level, pacing heatmap, and writing issue flags.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://prosecheck.builtbycrew.online/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Prose Check — Readability Analyzer">
+  <meta property="og:description" content="Paste any text and instantly get a full readability breakdown — Flesch score, grade level, pacing heatmap, and writing issue flags.">
+  <meta property="og:url" content="https://prosecheck.builtbycrew.online/">
+  <meta property="og:site_name" content="BuiltByCrew">
+  <meta property="og:image" content="https://prosecheck.builtbycrew.online/og.png">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Prose Check — Readability Analyzer">
+  <meta name="twitter:description" content="Paste any text and instantly get a full readability breakdown — Flesch score, grade level, pacing heatmap, and writing issue flags.">
+  <meta name="twitter:image" content="https://prosecheck.builtbycrew.online/og.png">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%231A6B72'/%3E%3Ctext x='50%25' y='50%25' font-family='serif' font-size='20' font-weight='bold' fill='%23F5F0E8' text-anchor='middle' dominant-baseline='central'%3EP%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap');
+
+    :root {
+      --paper: #F5F0E8;
+      --teal: #1A6B72;
+      --coral: #E84B3A;
+      --navy: #1C1F3B;
+      --amber: #F2A65A;
+      --paper-dark: #EDE7D5;
+      --teal-light: rgba(26, 107, 114, 0.12);
+      --coral-light: rgba(232, 75, 58, 0.12);
+      --amber-light: rgba(242, 166, 90, 0.12);
+      --navy-light: rgba(28, 31, 59, 0.08);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      font-size: 16px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      background-color: var(--paper);
+      color: var(--navy);
+      font-family: 'IBM Plex Sans', sans-serif;
+      min-height: 100vh;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Paper grain texture */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 9999;
+      opacity: 0.6;
+    }
+
+    /* Decorative background ink blobs */
+    body::after {
+      content: '';
+      position: fixed;
+      top: -100px;
+      right: -100px;
+      width: 500px;
+      height: 500px;
+      background: radial-gradient(ellipse at center, rgba(26, 107, 114, 0.06) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .page-wrapper {
+      position: relative;
+      z-index: 1;
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 0 24px 80px;
+    }
+
+    /* Header */
+    header {
+      padding: 32px 0 28px;
+      border-bottom: 2px solid var(--navy);
+      margin-bottom: 36px;
+      display: flex;
+      align-items: baseline;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .header-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo-mark {
+      width: 36px;
+      height: 36px;
+      background: var(--teal);
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Lora', serif;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--paper);
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .logo-mark::after {
+      content: 'P';
+      position: absolute;
+      color: var(--coral);
+      opacity: 0.35;
+      transform: translate(2px, 1px);
+    }
+
+    h1 {
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-size: clamp(1.5rem, 3vw, 2rem);
+      font-weight: 700;
+      color: var(--navy);
+      text-shadow: 2px 1px 0 rgba(26, 107, 114, 0.2);
+      letter-spacing: -0.02em;
+      line-height: 1;
+    }
+
+    .header-tagline {
+      font-family: 'Lora', serif;
+      font-style: italic;
+      font-size: 0.9rem;
+      color: var(--teal);
+      margin-left: auto;
+      opacity: 0.85;
+    }
+
+    /* Main layout */
+    .main-layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 32px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .main-layout {
+        grid-template-columns: 1fr;
+      }
+      .analysis-panel {
+        order: 2;
+      }
+      .input-panel {
+        order: 1;
+      }
+    }
+
+    /* Input panel */
+    .input-panel {
+      position: sticky;
+      top: 24px;
+    }
+
+    .panel-label {
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--teal);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: currentColor;
+      opacity: 0.3;
+    }
+
+    .textarea-wrapper {
+      position: relative;
+      border: 2px solid var(--navy);
+      border-radius: 4px;
+      background: var(--paper);
+      transition: border-color 0.2s;
+      box-shadow: 4px 4px 0 var(--navy);
+    }
+
+    .textarea-wrapper:focus-within {
+      border-color: var(--teal);
+      box-shadow: 4px 4px 0 var(--teal);
+    }
+
+    #text-input {
+      width: 100%;
+      min-height: 420px;
+      padding: 20px;
+      border: none;
+      background: transparent;
+      font-family: 'Lora', serif;
+      font-size: 1rem;
+      line-height: 1.7;
+      color: var(--navy);
+      resize: vertical;
+      outline: none;
+      display: block;
+    }
+
+    #text-input::placeholder {
+      font-style: italic;
+      color: rgba(28, 31, 59, 0.35);
+    }
+
+    .textarea-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 16px 10px;
+      border-top: 1px solid rgba(28, 31, 59, 0.12);
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .text-stats {
+      display: flex;
+      gap: 16px;
+      font-size: 0.75rem;
+      color: rgba(28, 31, 59, 0.55);
+      font-weight: 500;
+    }
+
+    .text-stat {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1px;
+    }
+
+    .text-stat strong {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--navy);
+      line-height: 1;
+    }
+
+    .btn-clear {
+      background: none;
+      border: 1.5px solid rgba(28, 31, 59, 0.25);
+      border-radius: 3px;
+      padding: 8px 16px;
+      min-height: 44px;
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: rgba(28, 31, 59, 0.55);
+      cursor: pointer;
+      transition: all 0.15s;
+      letter-spacing: 0.04em;
+    }
+
+    .btn-clear:hover {
+      border-color: var(--coral);
+      color: var(--coral);
+    }
+
+    .btn-clear:active {
+      transform: scale(0.96);
+    }
+
+    /* Analysis panel */
+    .analysis-panel {
+      opacity: 0;
+      transform: translateX(24px);
+      transition: opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1), transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .analysis-panel.visible {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    /* Empty state */
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 400px;
+      text-align: center;
+      padding: 48px 32px;
+      border: 2px dashed rgba(28, 31, 59, 0.2);
+      border-radius: 4px;
+      transition: opacity 0.3s;
+    }
+
+    .empty-state.hidden {
+      display: none;
+    }
+
+    .empty-decoration {
+      width: 80px;
+      height: 80px;
+      margin-bottom: 24px;
+      position: relative;
+    }
+
+    .empty-decoration svg {
+      position: absolute;
+      inset: 0;
+    }
+
+    .empty-title {
+      font-family: 'Lora', serif;
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: var(--navy);
+      margin-bottom: 8px;
+    }
+
+    .empty-sub {
+      font-family: 'Lora', serif;
+      font-style: italic;
+      font-size: 0.9rem;
+      color: rgba(28, 31, 59, 0.5);
+      max-width: 280px;
+    }
+
+    /* Results */
+    .results-container {
+      display: none;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .results-container.visible {
+      display: flex;
+    }
+
+    /* Score card */
+    .score-card {
+      border: 2px solid var(--navy);
+      border-radius: 4px;
+      background: var(--paper);
+      padding: 24px;
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      box-shadow: 4px 4px 0 var(--navy);
+      transition: transform 0.15s, box-shadow 0.15s;
+      cursor: default;
+    }
+
+    .score-card:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 6px 6px 0 var(--navy);
+    }
+
+    .score-number-wrap {
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .score-number {
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-size: 5rem;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: -0.04em;
+      transition: color 0.4s;
+    }
+
+    .score-number-wrap::after {
+      content: attr(data-score);
+      position: absolute;
+      inset: 0;
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-size: 5rem;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: -0.04em;
+      color: var(--teal);
+      opacity: 0.15;
+      transform: translate(3px, 2px);
+      pointer-events: none;
+    }
+
+    .score-info {
+      flex: 1;
+    }
+
+    .score-label {
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(28, 31, 59, 0.5);
+      margin-bottom: 4px;
+    }
+
+    .score-level {
+      font-family: 'Lora', serif;
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: var(--navy);
+      margin-bottom: 8px;
+    }
+
+    .score-bar-track {
+      height: 6px;
+      background: rgba(28, 31, 59, 0.1);
+      border-radius: 3px;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .score-bar-fill {
+      height: 100%;
+      border-radius: 3px;
+      transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.4s;
+      width: 0%;
+    }
+
+    .score-desc {
+      font-size: 0.78rem;
+      color: rgba(28, 31, 59, 0.6);
+      line-height: 1.4;
+    }
+
+    /* Grade + Stats row */
+    .metrics-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .metric-card {
+      border: 2px solid var(--navy);
+      border-radius: 4px;
+      padding: 16px 14px;
+      background: var(--paper);
+      box-shadow: 3px 3px 0 var(--navy);
+      transition: transform 0.15s, box-shadow 0.15s;
+      cursor: default;
+    }
+
+    .metric-card:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 5px 5px 0 var(--navy);
+    }
+
+    .metric-label {
+      font-size: 0.62rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: rgba(28, 31, 59, 0.45);
+      margin-bottom: 6px;
+    }
+
+    .metric-value {
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--navy);
+      line-height: 1;
+      letter-spacing: -0.03em;
+    }
+
+    .metric-unit {
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: rgba(28, 31, 59, 0.5);
+      margin-top: 3px;
+    }
+
+    /* Grade bar */
+    .grade-bar-wrap {
+      margin-top: 8px;
+    }
+
+    .grade-bar-track {
+      height: 4px;
+      background: rgba(28, 31, 59, 0.1);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .grade-bar-fill {
+      height: 100%;
+      background: var(--teal);
+      border-radius: 2px;
+      transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+      width: 0%;
+    }
+
+    /* Heatmap section */
+    .section-card {
+      border: 2px solid var(--navy);
+      border-radius: 4px;
+      background: var(--paper);
+      box-shadow: 4px 4px 0 var(--navy);
+      overflow: hidden;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+
+    .section-card:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 6px 6px 0 var(--navy);
+    }
+
+    .section-header {
+      padding: 14px 20px;
+      border-bottom: 1.5px solid rgba(28, 31, 59, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .section-title {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: rgba(28, 31, 59, 0.55);
+    }
+
+    .heatmap-legend {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.65rem;
+      font-weight: 500;
+      color: rgba(28, 31, 59, 0.55);
+    }
+
+    .legend-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+    }
+
+    .heatmap-body {
+      padding: 16px 20px 20px;
+      font-family: 'Lora', serif;
+      font-size: 0.95rem;
+      line-height: 1.75;
+    }
+
+    .hm-sentence {
+      display: inline;
+      border-radius: 2px;
+      padding: 1px 3px;
+      margin: 1px 1px;
+      opacity: 0;
+      animation: fadeSlideIn 0.3s forwards;
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(3px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .hm-short { background: rgba(26, 107, 114, 0.15); }
+    .hm-medium { background: rgba(28, 31, 59, 0.07); }
+    .hm-long { background: rgba(242, 166, 90, 0.25); }
+    .hm-vlong { background: rgba(232, 75, 58, 0.2); }
+
+    /* Word analysis */
+    .word-analysis-body {
+      padding: 16px 20px 20px;
+    }
+
+    .word-analysis-section {
+      margin-bottom: 18px;
+    }
+
+    .word-analysis-section:last-child {
+      margin-bottom: 0;
+    }
+
+    .wa-sublabel {
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: rgba(28, 31, 59, 0.4);
+      margin-bottom: 10px;
+    }
+
+    .word-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .word-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border: 1.5px solid rgba(28, 31, 59, 0.2);
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      background: var(--paper);
+      color: var(--navy);
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .word-tag:hover {
+      border-color: var(--teal);
+      background: var(--teal-light);
+    }
+
+    .word-tag-count {
+      font-weight: 700;
+      font-size: 0.72rem;
+      color: var(--teal);
+    }
+
+    .issue-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(28, 31, 59, 0.08);
+      font-size: 0.85rem;
+    }
+
+    .issue-row:last-child {
+      border-bottom: none;
+    }
+
+    .issue-name {
+      font-family: 'Lora', serif;
+      color: var(--navy);
+    }
+
+    .issue-count-badge {
+      font-weight: 700;
+      font-size: 0.78rem;
+      padding: 2px 8px;
+      border-radius: 10px;
+      min-width: 28px;
+      text-align: center;
+    }
+
+    .badge-warn {
+      background: var(--amber-light);
+      color: #9B6B20;
+    }
+
+    .badge-alert {
+      background: var(--coral-light);
+      color: var(--coral);
+    }
+
+    .badge-ok {
+      background: var(--teal-light);
+      color: var(--teal);
+    }
+
+    .no-issues {
+      font-family: 'Lora', serif;
+      font-style: italic;
+      font-size: 0.85rem;
+      color: var(--teal);
+      opacity: 0.75;
+    }
+
+    /* Footer */
+    footer {
+      margin-top: 60px;
+      padding: 24px 0;
+      border-top: 1.5px solid rgba(28, 31, 59, 0.15);
+      text-align: center;
+      font-size: 0.82rem;
+      color: rgba(28, 31, 59, 0.5);
+    }
+
+    footer a {
+      color: var(--teal);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    footer a:hover {
+      text-decoration: underline;
+    }
+
+    footer svg {
+      color: rgba(28, 31, 59, 0.5);
+      transition: color 0.15s;
+    }
+
+    footer a:hover svg {
+      color: var(--navy);
+    }
+
+    /* Mis-registration accent on section title */
+    .riso-title {
+      position: relative;
+      display: inline-block;
+    }
+
+    .riso-title::before {
+      content: attr(data-text);
+      position: absolute;
+      color: var(--coral);
+      opacity: 0.3;
+      transform: translate(2px, 1px);
+      pointer-events: none;
+    }
+
+    /* Scrollbar */
+    #text-input::-webkit-scrollbar { width: 6px; }
+    #text-input::-webkit-scrollbar-track { background: transparent; }
+    #text-input::-webkit-scrollbar-thumb { background: rgba(28,31,59,0.2); border-radius: 3px; }
+
+    @media (max-width: 600px) {
+      .metrics-row { grid-template-columns: 1fr 1fr; }
+      .heatmap-legend { display: none; }
+      header { padding: 20px 0 18px; }
+      h1 { font-size: 1.3rem; }
+      .header-tagline { display: none; }
+      .score-number { font-size: 3.5rem; }
+      #text-input { min-height: 200px; }
+    }
+  </style>
+</head>
+<body>
+<div class="page-wrapper">
+  <header>
+    <div class="header-logo">
+      <div class="logo-mark">P</div>
+      <h1 class="riso-title" data-text="Prose Check">Prose Check</h1>
+    </div>
+    <span class="header-tagline">Readability Analyzer</span>
+  </header>
+
+  <main class="main-layout">
+    <!-- Left: Input -->
+    <div class="input-panel">
+      <div class="panel-label">Your text</div>
+      <div class="textarea-wrapper">
+        <textarea
+          id="text-input"
+          placeholder="Paste your writing here — an essay, article, email, cover letter, or any prose you'd like to analyze..."
+          aria-label="Text to analyze"
+          spellcheck="false"
+        ></textarea>
+        <div class="textarea-footer">
+          <div class="text-stats">
+            <div class="text-stat">
+              <strong id="stat-chars">0</strong>
+              <span>chars</span>
+            </div>
+            <div class="text-stat">
+              <strong id="stat-words">0</strong>
+              <span>words</span>
+            </div>
+            <div class="text-stat">
+              <strong id="stat-sents">0</strong>
+              <span>sentences</span>
+            </div>
+          </div>
+          <button class="btn-clear" id="btn-clear" aria-label="Clear text">Clear</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Analysis -->
+    <div class="analysis-panel" id="analysis-panel" aria-live="polite">
+
+      <!-- Empty state -->
+      <div class="empty-state" id="empty-state">
+        <div class="empty-decoration">
+          <svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+            <rect x="14" y="14" width="52" height="52" rx="4" fill="none" stroke="#E84B3A" stroke-width="2" opacity="0.25" transform="translate(3,2)"/>
+            <rect x="14" y="14" width="52" height="52" rx="4" fill="none" stroke="#1A6B72" stroke-width="2" opacity="0.3" transform="translate(-2,-1)"/>
+            <line x1="22" y1="30" x2="58" y2="30" stroke="#1C1F3B" stroke-width="2.5" stroke-linecap="round" opacity="0.5"/>
+            <line x1="22" y1="38" x2="54" y2="38" stroke="#1C1F3B" stroke-width="2.5" stroke-linecap="round" opacity="0.35"/>
+            <line x1="22" y1="46" x2="50" y2="46" stroke="#1C1F3B" stroke-width="2.5" stroke-linecap="round" opacity="0.25"/>
+            <rect x="22" y="52" width="12" height="4" rx="2" fill="#1A6B72" opacity="0.5"/>
+            <rect x="37" y="52" width="8" height="4" rx="2" fill="#F2A65A" opacity="0.6"/>
+            <rect x="48" y="52" width="10" height="4" rx="2" fill="#E84B3A" opacity="0.45"/>
+          </svg>
+        </div>
+        <p class="empty-title">Paste your writing to begin</p>
+        <p class="empty-sub">Analysis updates live as you type — Flesch score, pacing heatmap, and writing flags.</p>
+      </div>
+
+      <!-- Results (hidden until text entered) -->
+      <div class="results-container" id="results-container">
+
+        <!-- 1. Score card -->
+        <div class="section-card">
+          <div class="score-card" style="border:none;box-shadow:none;padding:20px 20px 16px;">
+            <div class="score-number-wrap" id="score-wrap" data-score="0">
+              <div class="score-number" id="score-number" style="color: var(--teal)">0</div>
+            </div>
+            <div class="score-info">
+              <div class="score-label">Flesch Reading Ease</div>
+              <div class="score-level" id="score-level">—</div>
+              <div class="score-bar-track">
+                <div class="score-bar-fill" id="score-bar"></div>
+              </div>
+              <div class="score-desc" id="score-desc">Score out of 100 — higher is easier to read.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Metrics row -->
+        <div class="metrics-row">
+          <div class="metric-card">
+            <div class="metric-label">Grade Level</div>
+            <div class="metric-value" id="grade-value">—</div>
+            <div class="metric-unit">Flesch-Kincaid</div>
+            <div class="grade-bar-wrap">
+              <div class="grade-bar-track">
+                <div class="grade-bar-fill" id="grade-bar"></div>
+              </div>
+            </div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Avg Sentence</div>
+            <div class="metric-value" id="avg-sent-value">—</div>
+            <div class="metric-unit">words / sentence</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Reading Time</div>
+            <div class="metric-value" id="read-time-value">—</div>
+            <div class="metric-unit">at 200 wpm</div>
+          </div>
+        </div>
+
+        <!-- 3. Pacing heatmap -->
+        <div class="section-card">
+          <div class="section-header">
+            <span class="section-title">Pacing Heatmap</span>
+            <div class="heatmap-legend">
+              <div class="legend-item"><div class="legend-dot" style="background:rgba(26,107,114,0.35)"></div>Short (≤10)</div>
+              <div class="legend-item"><div class="legend-dot" style="background:rgba(28,31,59,0.12)"></div>Medium (11–20)</div>
+              <div class="legend-item"><div class="legend-dot" style="background:rgba(242,166,90,0.45)"></div>Long (21–30)</div>
+              <div class="legend-item"><div class="legend-dot" style="background:rgba(232,75,58,0.35)"></div>Very long (30+)</div>
+            </div>
+          </div>
+          <div class="heatmap-body" id="heatmap-body"></div>
+        </div>
+
+        <!-- 4. Word analysis -->
+        <div class="section-card">
+          <div class="section-header">
+            <span class="section-title">Word Analysis</span>
+          </div>
+          <div class="word-analysis-body">
+
+            <div class="word-analysis-section">
+              <div class="wa-sublabel">Top overused words</div>
+              <div class="word-tags" id="overused-words"></div>
+            </div>
+
+            <div class="word-analysis-section">
+              <div class="wa-sublabel">Writing flags</div>
+              <div id="writing-flags"></div>
+            </div>
+
+          </div>
+        </div>
+
+      </div><!-- /results-container -->
+    </div><!-- /analysis-panel -->
+  </main>
+</div>
+
+<footer>
+  <span>Built by <a href="https://builtbycrew.online/" target="_blank" rel="noopener">BuiltByCrew</a> — a new app every day</span>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/BuiltByCrew/prosecheck" target="_blank" rel="noopener" aria-label="View source on GitHub">
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="vertical-align:middle">
+      <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
+    </svg>
+  </a>
+  &nbsp;·&nbsp;
+  <a href="https://buymeacoffee.com/builtbycrew" target="_blank" rel="noopener">☕ Buy me a coffee</a>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  const textInput       = document.getElementById('text-input');
+  const statChars       = document.getElementById('stat-chars');
+  const statWords       = document.getElementById('stat-words');
+  const statSents       = document.getElementById('stat-sents');
+  const btnClear        = document.getElementById('btn-clear');
+  const analysisPanel   = document.getElementById('analysis-panel');
+  const emptyState      = document.getElementById('empty-state');
+  const resultsContainer = document.getElementById('results-container');
+  const scoreNumber     = document.getElementById('score-number');
+  const scoreWrap       = document.getElementById('score-wrap');
+  const scoreLevel      = document.getElementById('score-level');
+  const scoreBar        = document.getElementById('score-bar');
+  const scoreDesc       = document.getElementById('score-desc');
+  const gradeValue      = document.getElementById('grade-value');
+  const gradeBar        = document.getElementById('grade-bar');
+  const avgSentValue    = document.getElementById('avg-sent-value');
+  const readTimeValue   = document.getElementById('read-time-value');
+  const heatmapBody     = document.getElementById('heatmap-body');
+  const overusedWords   = document.getElementById('overused-words');
+  const writingFlags    = document.getElementById('writing-flags');
+
+  let analysisVisible = false;
+  let scoreAnimFrame = null;
+  let debounceTimer = null;
+  let instantTimer = null;
+
+  const STOP_WORDS = new Set([
+    'the','a','an','and','or','but','in','on','at','to','for','of','with','by','from',
+    'is','was','are','were','be','been','has','have','had','do','does','did','that',
+    'this','it','as','not','they','we','you','he','she','i','my','your','his','her',
+    'its','our','their','will','would','could','should','may','might','can','all','each',
+    'which','who','what','when','where','how','if','then','than','there','here','no',
+    'so','up','out','about','into','through','over','after','before','between','any',
+    'also','just','more','some','one','two','three','us','them'
+  ]);
+
+  function countSyllables(word) {
+    word = word.toLowerCase().replace(/[^a-z]/g, '');
+    if (!word) return 0;
+    if (word.length <= 3) return 1;
+    word = word.replace(/(?:[^laeiouy]es|[^laeiouy]ed|[aeiou]s)$/, '');
+    word = word.replace(/^y/, '');
+    const matches = word.match(/[aeiouy]{1,2}/g);
+    const count = matches ? matches.length : 1;
+    return Math.max(1, count);
+  }
+
+  function tokenize(text) {
+    const sentenceRaw = text.match(/[^.!?]+[.!?]+(?:\s|$)|[^.!?]+$/g) || [];
+    const sentences = sentenceRaw.map(s => s.trim()).filter(s => s.length > 0);
+    const words = text.match(/\b[a-zA-Z''-]+\b/g) || [];
+    return { sentences, words };
+  }
+
+  function analyze(text) {
+    if (!text.trim()) return null;
+    const { sentences, words } = tokenize(text);
+    if (words.length === 0) return null;
+    const wordCount = words.length;
+    const sentenceCount = Math.max(sentences.length, 1);
+    const charCount = text.length;
+    let totalSyllables = 0;
+    for (const w of words) { totalSyllables += countSyllables(w); }
+    const wordsPerSent = wordCount / sentenceCount;
+    const syllsPerWord = totalSyllables / wordCount;
+    const fleschRaw = 206.835 - 1.015 * wordsPerSent - 84.6 * syllsPerWord;
+    const flesch = Math.max(0, Math.min(100, Math.round(fleschRaw)));
+    const gradeRaw = 0.39 * wordsPerSent + 11.8 * syllsPerWord - 15.59;
+    const grade = Math.max(0, Math.round(gradeRaw * 10) / 10);
+    const avgWordLen = words.reduce((s, w) => s + w.replace(/[^a-zA-Z]/g,'').length, 0) / wordCount;
+    const readingMinutes = wordCount / 200;
+    let readTime;
+    if (readingMinutes < 1) { readTime = `${Math.max(1, Math.round(readingMinutes * 60))}s`; }
+    else { readTime = `${Math.round(readingMinutes)}m`; }
+    const wordFreq = {};
+    for (const w of words) {
+      const lw = w.toLowerCase().replace(/[^a-z]/g, '');
+      if (lw && !STOP_WORDS.has(lw) && lw.length > 2) { wordFreq[lw] = (wordFreq[lw] || 0) + 1; }
+    }
+    const topWords = Object.entries(wordFreq).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    const passivePattern = /\b(was|were|is|are|been|being|be)\s+(\w+ly\s+)?(\w+ed)\b/gi;
+    const passiveMatches = (text.match(passivePattern) || []).length;
+    const fillerPatterns = [
+      /\bvery\b/gi,/\breally\b/gi,/\bjust\b/gi,/\bquite\b/gi,
+      /\bbasically\b/gi,/\bactually\b/gi,/\bliterally\b/gi,
+      /\bsort of\b/gi,/\bkind of\b/gi,/\bi think\b/gi,
+      /\bi feel like\b/gi,/\byou know\b/gi
+    ];
+    const totalFillers = fillerPatterns.map(p => (text.match(p) || []).length).reduce((a, b) => a + b, 0);
+    const sentenceWordCounts = sentences.map(s => (s.match(/\b[a-zA-Z''-]+\b/g) || []).length);
+    return { charCount, wordCount, sentenceCount, flesch, grade, wordsPerSent: Math.round(wordsPerSent*10)/10, avgWordLen: Math.round(avgWordLen*10)/10, readTime, topWords, passiveMatches, totalFillers, sentences, sentenceWordCounts };
+  }
+
+  function getScoreInfo(score) {
+    if (score >= 90) return { level: 'Very Easy to Read', desc: 'Easily understood by 11-year-olds.', color: 'var(--teal)' };
+    if (score >= 80) return { level: 'Easy to Read', desc: 'Conversational prose, easily understood.', color: 'var(--teal)' };
+    if (score >= 70) return { level: 'Fairly Easy', desc: 'Suitable for ages 13+.', color: 'var(--teal)' };
+    if (score >= 60) return { level: 'Standard', desc: 'Easily understood by 15–17 year-olds.', color: 'var(--teal)' };
+    if (score >= 50) return { level: 'Fairly Difficult', desc: 'Requires some reading skill.', color: 'var(--amber)' };
+    if (score >= 30) return { level: 'Difficult', desc: 'Best suited for college-level readers.', color: 'var(--amber)' };
+    return { level: 'Very Difficult', desc: 'Best understood by university graduates.', color: 'var(--coral)' };
+  }
+
+  function animateNumber(el, from, to, duration = 500) {
+    if (scoreAnimFrame) cancelAnimationFrame(scoreAnimFrame);
+    const start = performance.now();
+    function step(now) {
+      const t = Math.min(1, (now - start) / duration);
+      const ease = 1 - Math.pow(1 - t, 3);
+      el.textContent = Math.round(from + (to - from) * ease);
+      if (t < 1) scoreAnimFrame = requestAnimationFrame(step);
+    }
+    scoreAnimFrame = requestAnimationFrame(step);
+  }
+
+  function buildHeatmap(sentences, sentenceWordCounts) {
+    heatmapBody.innerHTML = '';
+    const frag = document.createDocumentFragment();
+    sentences.forEach((sentence, i) => {
+      const wc = sentenceWordCounts[i];
+      const span = document.createElement('span');
+      span.className = 'hm-sentence';
+      if (wc <= 10) span.classList.add('hm-short');
+      else if (wc <= 20) span.classList.add('hm-medium');
+      else if (wc <= 30) span.classList.add('hm-long');
+      else span.classList.add('hm-vlong');
+      span.style.animationDelay = `${Math.min(i * 40, 800)}ms`;
+      span.appendChild(document.createTextNode(sentence));
+      frag.appendChild(span);
+      if (i < sentences.length - 1) { frag.appendChild(document.createTextNode(' ')); }
+    });
+    heatmapBody.appendChild(frag);
+  }
+
+  function buildOverusedWords(topWords) {
+    overusedWords.innerHTML = '';
+    if (topWords.length === 0) {
+      const p = document.createElement('p');
+      p.className = 'no-issues';
+      p.textContent = 'No notable repetition found.';
+      overusedWords.appendChild(p);
+      return;
+    }
+    const frag = document.createDocumentFragment();
+    topWords.forEach(([word, count]) => {
+      const tag = document.createElement('span');
+      tag.className = 'word-tag';
+      tag.appendChild(document.createTextNode(word));
+      const badge = document.createElement('span');
+      badge.className = 'word-tag-count';
+      badge.textContent = `\u00d7${count}`;
+      tag.appendChild(badge);
+      frag.appendChild(tag);
+    });
+    overusedWords.appendChild(frag);
+  }
+
+  function buildWritingFlags(passiveMatches, totalFillers) {
+    writingFlags.innerHTML = '';
+    const frag = document.createDocumentFragment();
+    const flags = [
+      { name: 'Passive voice instances', count: passiveMatches, alertAt: 5 },
+      { name: 'Filler / hedge words', count: totalFillers, alertAt: 8 },
+    ];
+    flags.forEach(({ name, count, alertAt }) => {
+      const row = document.createElement('div');
+      row.className = 'issue-row';
+      const nameEl = document.createElement('span');
+      nameEl.className = 'issue-name';
+      nameEl.textContent = name;
+      const badge = document.createElement('span');
+      badge.className = 'issue-count-badge';
+      if (count === 0) { badge.classList.add('badge-ok'); badge.textContent = '0 \u2713'; }
+      else if (count < alertAt) { badge.classList.add('badge-warn'); badge.textContent = count; }
+      else { badge.classList.add('badge-alert'); badge.textContent = count; }
+      row.appendChild(nameEl);
+      row.appendChild(badge);
+      frag.appendChild(row);
+    });
+    writingFlags.appendChild(frag);
+  }
+
+  let lastScore = 0;
+
+  function render(result) {
+    if (!result) {
+      emptyState.classList.remove('hidden');
+      resultsContainer.classList.remove('visible');
+      analysisVisible = false;
+      return;
+    }
+    emptyState.classList.add('hidden');
+    resultsContainer.classList.add('visible');
+    if (!analysisVisible) {
+      analysisVisible = true;
+      requestAnimationFrame(() => { analysisPanel.classList.add('visible'); });
+    }
+    const info = getScoreInfo(result.flesch);
+    animateNumber(scoreNumber, lastScore, result.flesch, 600);
+    lastScore = result.flesch;
+    scoreWrap.setAttribute('data-score', result.flesch);
+    scoreNumber.style.color = info.color;
+    scoreLevel.textContent = info.level;
+    scoreDesc.textContent = info.desc;
+    scoreBar.style.width = `${result.flesch}%`;
+    scoreBar.style.backgroundColor = info.color;
+    const gradeDisplay = result.grade >= 16 ? '16+' : result.grade <= 0 ? 'K' : `${Math.round(result.grade)}`;
+    gradeValue.textContent = gradeDisplay;
+    gradeBar.style.width = `${Math.min(100, (result.grade / 16) * 100)}%`;
+    avgSentValue.textContent = result.wordsPerSent;
+    readTimeValue.textContent = result.readTime;
+    buildHeatmap(result.sentences, result.sentenceWordCounts);
+    buildOverusedWords(result.topWords);
+    buildWritingFlags(result.passiveMatches, result.totalFillers);
+  }
+
+  function updateQuickStats(text) {
+    const words = text.match(/\b[a-zA-Z''-]+\b/g) || [];
+    const sents = (text.match(/[^.!?]+[.!?]+(?:\s|$)|[^.!?]+$/g) || []).filter(s => s.trim().length > 0);
+    statChars.textContent = text.length;
+    statWords.textContent = words.length;
+    statSents.textContent = sents.length;
+  }
+
+  textInput.addEventListener('input', () => {
+    const text = textInput.value;
+    clearTimeout(instantTimer);
+    instantTimer = setTimeout(() => updateQuickStats(text), 50);
+    clearTimeout(debounceTimer);
+    if (!text.trim()) { render(null); updateQuickStats(''); return; }
+    debounceTimer = setTimeout(() => { render(analyze(text)); }, 300);
+  });
+
+  btnClear.addEventListener('click', () => {
+    textInput.value = '';
+    updateQuickStats('');
+    render(null);
+    analysisPanel.classList.remove('visible');
+    analysisPanel.style.opacity = '';
+    analysisPanel.style.transform = '';
+    lastScore = 0;
+    analysisVisible = false;
+    textInput.focus();
+  });
+
+  // Show empty state with entrance animation on load
+  analysisPanel.classList.add('visible');
+
+})();
+</script>
+</body>
+</html>
